@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+	body { width: 60%; margin: auto; font-family: cursive }
+	h1 {text-align: center}
+  .quiz-wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .topic-badge { display: inline-block; font-size: 13px; font-weight: 500; padding: 3px 12px; border-radius: var(--border-radius-md); margin-bottom: 12px; }
+  .badge-valtozok { background: #EEEDFE; color: #3C3489; }
+  .badge-elagazas { background: #E1F5EE; color: #085041; }
+  .badge-ciklus { background: #FAEEDA; color: #633806; }
+  .badge-lista { background: #E6F1FB; color: #0C447C; }
+  .q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 16px; }
+  .q-title { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 14px; line-height: 1.6; }
+  .q-num { color: var(--color-text-secondary); font-weight: 400; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); cursor: pointer; font-size: 15px; color: var(--color-text-primary); background: var(--color-background-secondary); transition: border-color 0.15s; user-select: none; }
+  .opt:hover { border-color: var(--color-border-secondary); }
+  .opt.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+  .opt.reveal-correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt-label { font-weight: 500; min-width: 18px; }
+  .opt-icon { margin-left: auto; font-size: 16px; }
+  .explanation { margin-top: 12px; font-size: 14px; color: var(--color-text-secondary); background: var(--color-background-secondary); border-left: 2px solid #639922; padding: 8px 12px; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; display: none; line-height: 1.6; }
+  .explanation.show { display: block; }
+  code { font-family: var(--font-mono); background: var(--color-background-secondary); padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  .score-bar { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 16px; }
+  .score-num { font-size: 26px; font-weight: 500; color: var(--color-text-primary); }
+  .score-label { font-size: 15px; color: var(--color-text-secondary); }
+  .btn-show { margin-top: 10px; font-size: 14px; padding: 5px 14px; }
+</style>
+<title>Python teszt</title>
+    
+</head>
+<body>
+
+
+<h1>Python teszt</h1>
+
+<div class="quiz-wrap">
+  <div class="score-bar">
+    <div>
+      <div class="score-num"><span id="correct-count">0</span> / <span id="total-answered">0</span></div>
+      <div class="score-label">helyes / megválaszolt</div>
+    </div>
+    <div style="flex:1; height: 6px; background: var(--color-border-tertiary); border-radius: 4px; overflow: hidden;">
+      <div id="progress-bar" style="height:100%; width:0%; background: #639922; transition: width 0.3s;"></div>
+    </div>
+    <!-- <button class="btn-show" onclick="revealAll()">Összes megmutatása ↓</button> -->
+  </div>
+  <div id="quiz-container"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    topic: "Változók és típusok",
+    badge: "badge-valtozok",
+    q: "Mi lesz az <code>x = 7 / 2</code> kifejezés eredményének típusa Pythonban?",
+    opts: ["int", "float", "str", "bool"],
+    correct: 1,
+    exp: "A <code>/</code> operátor Pythonban mindig <code>float</code> eredményt ad, még akkor is, ha mindkét operandus egész. Az egész osztáshoz a <code>//</code> operátort kell használni."
+  },
+  {
+    topic: "Változók és típusok",
+    badge: "badge-valtozok",
+    q: "Mit ír ki az alábbi kód? <code><br>x = \"5\"<br>y = 3<br>print(x * y)</code>",
+    opts: ["15", "555", "Hibát dob", "53"],
+    correct: 1,
+    exp: "Pythonban egy stringet egész számmal meg lehet szorozni: az eredmény a string annyiszor ismételve. <code>\"5\" * 3</code> eredménye <code>\"555\"</code>."
+  },
+  {
+    topic: "Változók és típusok",
+    badge: "badge-valtozok",
+    q: "Melyik függvénnyel lehet meghatározni egy változó típusát Pythonban?",
+    opts: ["typeof(x)", "type(x)", "gettype(x)", "isinstance(x)"],
+    correct: 1,
+    exp: "<code>type(x)</code> visszaadja az x változó típusát. Az <code>isinstance(x, típus)</code> arra jó, hogy megvizsgáljuk, egy adott típushoz tartozik-e a változó."
+  },
+  {
+    topic: "Elágazások",
+    badge: "badge-elagazas",
+    q: "Mit ír ki az alábbi kód, ha <code>x = 10</code>?<br><code>if x > 5:<br>&nbsp;&nbsp;&nbsp;&nbsp;print(\"A\")<br>elif x > 8:<br>&nbsp;&nbsp;&nbsp;&nbsp;print(\"B\")<br>else:<br>&nbsp;&nbsp;&nbsp;&nbsp;print(\"C\")</code>",
+    opts: ["A", "B", "C", "A és B is"],
+    correct: 0,
+    exp: "Az <code>if</code> feltétel (<code>10 > 5</code>) igaz, ezért az <code>\"A\"</code> kerül kiírásra, és a többi ág már nem vizsgálódik. Fontos: az <code>elif</code>-et csak akkor ellenőrzi Python, ha az előző feltétel hamis volt."
+  },
+  {
+    topic: "Elágazások",
+    badge: "badge-elagazas",
+    q: "Melyik kifejezés ekvivalens ezzel: <code>not (a and b)</code>?",
+    opts: ["not a and not b", "not a or not b", "a or b", "not a and b"],
+    correct: 1,
+    exp: "De Morgan-törvény alapján: <code>not (a and b)</code> egyenlő <code>not a or not b</code>-vel. Ez az egyik legfontosabb logikai azonosság."
+  },
+  {
+    topic: "Elágazások",
+    badge: "badge-elagazas",
+    q: "Mit jelent a <code>pass</code> utasítás egy <code>if</code> blokkban?",
+    opts: ["Kilép az elágazásból", "Nem csinál semmit, üres blokkot tölt ki", "A következő elif-re ugrik", "Szintaktikai hibát okoz"],
+    correct: 1,
+    exp: "<code>pass</code> egy üres utasítás: nem hajt végre semmit, de szintaktikailag érvényes blokkot alkot. Akkor hasznos, ha egy ágat egyelőre üresen szeretnénk hagyni."
+  },
+  {
+    topic: "Ciklusok",
+    badge: "badge-ciklus",
+    q: "Hányszor fut le a ciklusmag? <br><code>for i in range(2, 10, 3):<br>&nbsp;&nbsp;&nbsp;&nbsp;print(i)</code>",
+    opts: ["3-szor", "4-szer", "8-szor", "2-szer"],
+    correct: 0,
+    exp: "<code>range(2, 10, 3)</code> értékei: 2, 5, 8 — összesen 3 érték. A következő érték 11 lenne, de az már ≥ 10, így a ciklus véget ér."
+  },
+  {
+    topic: "Ciklusok",
+    badge: "badge-ciklus",
+    q: "Mi a különbség a <code>break</code> és a <code>continue</code> utasítás között ciklusban?",
+    opts: [
+      "Nincs különbség, ugyanazt csinálják",
+      "break kilép a ciklusból, continue a következő iterációra ugrik",
+      "continue kilép a ciklusból, break a következő iterációra ugrik",
+      "break csak while, continue csak for ciklusban használható"
+    ],
+    correct: 1,
+    exp: "<code>break</code> azonnal megszakítja a ciklust, <code>continue</code> pedig az aktuális iteráció maradék részét ugorja át és a következővel folytatja."
+  },
+  {
+    topic: "Listák",
+    badge: "badge-lista",
+    q: "Mi a kimenete ennek a kódnak?<code><br>lst = [10, 20, 30, 40, 50]<br>print(lst[-2])</code>",
+    opts: ["20", "30", "40", "Hibát dob"],
+    correct: 2,
+    exp: "A negatív indexek hátulról indexelnek: <code>lst[-1]</code> = 50, <code>lst[-2]</code> = 40. Nagyon hasznos, ha az utolsó néhány elemet kell elérni."
+  },
+  {
+    topic: "Listák",
+    badge: "badge-lista",
+    q: "Melyik metódus távolítja el és adja vissza egy lista utolsó elemét?",
+    opts: ["lst.remove()", "lst.delete()", "lst.pop()", "lst.discard()"],
+    correct: 2,
+    exp: "<code>lst.pop()</code> index nélkül az utolsó elemet veszi ki és adja vissza. Megadható index is: <code>lst.pop(0)</code> az első elemet veszi ki. A <code>remove()</code> értéket vár, nem indexet."
+  }
+];
+
+let answered = Array(questions.length).fill(null);
+
+function renderAll() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = `q-${i}`;
+    card.innerHTML = `
+      <div class="topic-badge ${q.badge}">${q.topic}</div>
+      <div class="q-title"><span class="q-num">${i+1}. </span>${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o, j) => `
+          <div class="opt" id="opt-${i}-${j}" onclick="pick(${i},${j})">
+            <span class="opt-label">${String.fromCharCode(65+j)})</span>
+            <span>${o}</span>
+            <span class="opt-icon" id="icon-${i}-${j}"></span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="explanation" id="exp-${i}">${q.exp}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function pick(qi, oi) {
+  if (answered[qi] !== null) return;
+  answered[qi] = oi;
+  const q = questions[qi];
+  for (let j = 0; j < q.opts.length; j++) {
+    const el = document.getElementById(`opt-${qi}-${j}`);
+    const icon = document.getElementById(`icon-${qi}-${j}`);
+    if (j === q.correct) {
+      el.classList.add(oi === q.correct ? 'correct' : 'reveal-correct');
+      icon.textContent = '✓';
+    } else if (j === oi) {
+      el.classList.add('wrong');
+      icon.textContent = '✗';
+    }
+  }
+  document.getElementById(`exp-${qi}`).classList.add('show');
+  updateScore();
+}
+
+function revealAll() {
+  questions.forEach((q, i) => {
+    if (answered[i] === null) {
+      answered[i] = -1;
+      const correctEl = document.getElementById(`opt-${i}-${q.correct}`);
+      const icon = document.getElementById(`icon-${i}-${q.correct}`);
+      correctEl.classList.add('reveal-correct');
+      icon.textContent = '✓';
+      document.getElementById(`exp-${i}`).classList.add('show');
+    }
+  });
+  updateScore();
+}
+
+function updateScore() {
+  const totalAnswered = answered.filter(a => a !== null && a !== -1).length;
+  const correct = answered.filter((a, i) => a === questions[i].correct).length;
+  document.getElementById('correct-count').textContent = correct;
+  document.getElementById('total-answered').textContent = totalAnswered;
+  const pct = totalAnswered > 0 ? Math.round((correct / totalAnswered) * 100) : 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+renderAll();
+</script>   
+</body>
+</html>
